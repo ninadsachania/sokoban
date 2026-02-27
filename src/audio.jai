@@ -1,77 +1,62 @@
 #import "Basic"; //()(MEMORY_DEBUGGER=true);
 #import "String";
+Sound :: #import "Sound_Player";
 
 #scope_module
 
-sound_player : *Sound_Player;
-music_stream : *Sound_Stream;
 music_base_volume : float = 1;
 
 #scope_file
 
-initialized := false;
-
 #scope_module
 
 audio_init :: () {
-    sound_player = New(Sound_Player);
-    sound_player.update_history = true;    
+    success := sound_player_init(.{});
+    assert(success);
 
-    initialized := true;
+    Sound.update_history = true;
 }
 
 audio_update :: () {
     //
     // Move sound streams forward by dt.
     //
-    lock(*sound_player.sound_mutex);
-    defer unlock(*sound_player.sound_mutex);
+    update(time_delta);
 
-    pre_entity_update(sound_player);
-
-    //
-    // @Incomplete We're not removing sound streams once they're consumed.
-    //
-    for sound_player.streams {
-        it.marked = true;
-    }
+    lock(*Sound.sound_mutex);
 
     if music_stream {
         music_stream.user_volume_scale = music_base_volume * options_get_music_volume();
     }
 
-    post_entity_update(sound_player, time_delta);
+    unlock(*Sound.sound_mutex);
 }
 
 audio_play_music :: (name: string, volume: float) {
-    data := audio_load(name);
+    music = load_audio_file(name);
 
-    if !data {
+    if !music.loaded {
         print("Could not load theme music: %\n", name);
         exit(1);
     }
 
-    music_stream = audio_play_sound(data, false);
+    music_stream = make_stream(*music, .MUSIC);
+    set_repeating(music_stream, true);
 
     if music_stream {
         music_base_volume = volume;
-
-        music_stream.flags |= .REPEATING;
-        music_stream.category = .MUSIC;
         music_stream.user_volume_scale = music_base_volume * options_get_music_volume();
     }
+
+    start_playing(music_stream);
 }
 
-audio_play_sound :: (data: *Mixer_Sound_Data, perturb: bool = true) -> *Sound_Stream {
-    if data == null || options_get_sfx_volume() == 0 {
-        return null;
+audio_play_sound :: (data: *Sound_Data, perturb: bool = true) {
+    if data == null || !data.loaded || options_get_sfx_volume() == 0 {
+        return;
     }
 
-    stream := make_stream(sound_player, data);
-
-    if stream {
-        stream.sound_data = data;
-    }
+    stream := make_stream(data, .GENERAL_SFX);
 
     if perturb && stream {
         stream.user_volume_scale = random_get_within_range(0.9, 1);
@@ -80,67 +65,10 @@ audio_play_sound :: (data: *Mixer_Sound_Data, perturb: bool = true) -> *Sound_St
 
     stream.user_volume_scale *= options_get_sfx_volume();
 
-    stream.repeat_end_position = cast(int)(cast(float)(data.nsamples_times_nchannels / data.nchannels));
-    
-    return stream;
-}
-
-audio_load :: (name : string) -> *Mixer_Sound_Data {
-    data : *Mixer_Sound_Data = null;
-
-    file_data, success := read_entire_file(name);
-    if !success return data;
-
-    has_extension :: (name: string, extension: string) -> bool {
-        if name.count < extension.count  return false;
-        test := name;
-        advance(*test, name.count - extension.count);
-        return test == extension;
-    }
-
-    if has_extension(name, "wav") {
-        data = New(Mixer_Sound_Data);
-        data.name = copy_string(name);
-        data.buffer = file_data;
-
-        format, samples, success2, extra := get_wav_header(data.buffer);
-        if !success2 {
-            log_error("Unable to parse '%' as wav.\n", data.full_path);
-            return data;
-        }
-
-        if format.wFormatTag == WAVE_FORMAT_PCM {
-            data.type                     = .LINEAR_SAMPLE_ARRAY;
-            data.nchannels                = cast(u16) format.nChannels;
-            data.nsamples_times_nchannels = samples.count/2;
-        } else if format.wFormatTag == WAVE_FORMAT_DVI_ADPCM {
-            data.type             = .ADPCM_COMPRESSED;
-            data.wSamplesPerBlock = extra.wSamplesPerBlock;
-            data.nBlockAlign      = format.nBlockAlign;
-
-            data.nchannels = cast(u16) format.nChannels;
-            // The value in the FACT chunk is number of samples by time. 
-            data.nsamples_times_nchannels = extra.wSamplesAccordingToFactChunk * data.nchannels;
-        } else {
-            assert(false);
-        }
-
-        data.samples       = cast(*s16) samples.data;
-        data.sampling_rate = cast(u32) format.nSamplesPerSec;
-    } else if has_extension(name, "ogg") {
-        data = New(Mixer_Sound_Data);
-        data.name   = copy_string(name);
-        data.buffer = file_data;
-        data.type   = .OGG_COMPRESSED;
-    } else {
-        // Unsupported format.
-    }
-
-    return data;
+    start_playing(stream);
 }
 
 #scope_file
 
-music_data : *Mixer_Sound_Data;
+music : Sound_Data;
 music_stream : *Sound_Stream;
-

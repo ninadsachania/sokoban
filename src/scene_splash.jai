@@ -19,7 +19,7 @@ scene_splash_enter :: () {
 }
 
 scene_splash_exit :: () {
-    audio_play_music("res/music_build.ogg", 0.5);
+    audio_play_music("res/music_build.wav", 0.5);
 }
 
 scene_splash_render :: () {

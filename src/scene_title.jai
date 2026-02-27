@@ -117,15 +117,15 @@ scene_title_render :: () {
     t = ease_interp(.BOUNCE_IN, 0.0, 1.0, (1 - t));
     offset = xx (t * (-110));
 
-    draw_copy(*sprite_title_text1, Vector2i.{12, xx (8 + offset)}, Vector4.{1, 1, 1, 1});
-    draw_copy(*sprite_title_text2, Vector2i.{48, xx (64 + offset)}, Vector4.{1, 1, 1, 1});
+    draw_copy(sprite_title_text1, Vector2i.{12, xx (8 + offset)}, Vector4.{1, 1, 1, 1});
+    draw_copy(sprite_title_text2, Vector2i.{48, xx (64 + offset)}, Vector4.{1, 1, 1, 1});
 
     // Art
     t = ease_range_map(reveal, 0, 0.4);
     t = ease_interp(.EXPO_IN, 0.0, 1.0, (1 - t));
     offset = xx (t * (-game_width));
 
-    draw_copy(*sprite_title_art, Vector2i.{xx (180 + offset), 18}, Vector4.{1, 1, 1, 1});
+    draw_copy(sprite_title_art, Vector2i.{xx (180 + offset), 18}, Vector4.{1, 1, 1, 1});
 }
 
 scene_title_update :: () {
@@ -180,13 +180,13 @@ scene_title_update :: () {
         if input_button_pressed(.LEFT) {
             if current_options[current_option].value_int > current_options[current_option].value_int_min {
                 current_options[current_option].value_int -= 1;
-                audio_play_sound(sound_select, true);
+                audio_play_sound(*sound_select, true);
             }
         }
         else if input_button_pressed(.RIGHT) {
             if current_options[current_option].value_int < current_options[current_option].value_int_max {
                 current_options[current_option].value_int += 1;
-                audio_play_sound(sound_select, true);
+                audio_play_sound(*sound_select, true);
             }
         }
     }
@@ -200,21 +200,21 @@ scene_title_update :: () {
                 // Main
                 case .CONTINUE;
                     game_set_scene(.GAME);
-                    audio_play_sound(sound_select, true);
+                    audio_play_sound(*sound_select, true);
                     
                 case .NEW_GAME;
                     map_load(0);
                     game_set_scene(.GAME);
-                    audio_play_sound(sound_select, true);
+                    audio_play_sound(*sound_select, true);
 
                 case .OPTIONS;
                     next_options = options_config;
-                    audio_play_sound(sound_select, true);
+                    audio_play_sound(*sound_select, true);
 
                 case .QUIT;
                     game_save();
                     game_set_scene(.QUIT);
-                    audio_play_sound(sound_cancel, true);
+                    audio_play_sound(*sound_cancel, true);
 
                 // Config
                 case .SFX_VOL;
@@ -231,12 +231,12 @@ scene_title_update :: () {
 
                     game_toggle_fullscreen(options_get_fullscreen());
 
-                    audio_play_sound(sound_select, true);
+                    audio_play_sound(*sound_select, true);
 
                 case .BACK;
                     game_save();
                     next_options = options_main;
-                    audio_play_sound(sound_cancel, true);
+                    audio_play_sound(*sound_cancel, true);
             }
         }
     }
@@ -244,12 +244,12 @@ scene_title_update :: () {
     // Back out of options using cancel button
     if input_button_pressed(.CANCEL) && current_options.data == options_config.data {
         game_save();
-        audio_play_sound(sound_cancel, true);
+        audio_play_sound(*sound_cancel, true);
         next_options = options_main;
     }
 
     if prev_option != current_option {
-        audio_play_sound(sound_option, true);
+        audio_play_sound(*sound_option, true);
     }
 }
 
@@ -268,21 +268,21 @@ draw_menu :: (t: float) {
 
             case .INTEGER;
                 draw_text(*font_expire, .{xx (125 + offset), xx (first_option_y + (i * option_spacing))}, color, current_options[i].name);
-                draw_copy(*sprite_slider_bar, .{xx (125 + offset + 100), xx (first_option_y + (i * option_spacing))}, pal[3]);
-                draw_copy(*sprite_slider_tag, .{xx (125 + offset + 103 + (current_options[i].value_int * 3)), xx (first_option_y + (i * option_spacing))}, pal[7]);
+                draw_copy(sprite_slider_bar, .{xx (125 + offset + 100), xx (first_option_y + (i * option_spacing))}, pal[3]);
+                draw_copy(sprite_slider_tag, .{xx (125 + offset + 103 + (current_options[i].value_int * 3)), xx (first_option_y + (i * option_spacing))}, pal[7]);
 
             case .BOOL;
                 draw_text(*font_expire, .{xx (125 + offset), xx (first_option_y + (i * option_spacing))}, color, current_options[i].name);
                 if (current_options[i].value_int > 0) {
-                    draw_copy(*sprite_checkbox_on, .{xx (125 + offset + 100), xx (first_option_y + (i * option_spacing))}, pal[7]);
+                    draw_copy(sprite_checkbox_on, .{xx (125 + offset + 100), xx (first_option_y + (i * option_spacing))}, pal[7]);
                 }
                 else {
-                    draw_copy(*sprite_checkbox_off, .{xx (125 + offset + 100), xx (first_option_y + (i * option_spacing))}, pal[3]);
+                    draw_copy(sprite_checkbox_off, .{xx (125 + offset + 100), xx (first_option_y + (i * option_spacing))}, pal[3]);
                 }
         }
     }
 
-    pointer_offset : float = xx (sin(get_time() * 10) * 4);
+    pointer_offset : float = xx (sin(seconds_since_init() * 10) * 4);
 
     draw_sprite(sprite_get_index(.UI_HAND), .{xx (105 + offset + pointer_offset), xx (hand_pos - 2)}, pal[7]);
 }

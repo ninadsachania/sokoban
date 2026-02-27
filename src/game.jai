@@ -2,8 +2,6 @@
 #import "Hash_Table";
 #import "Math";
 #import "Random";
-#import "Sound_Player";
-#import "Wav_File";
 #import "stb_vorbis";
 #import "Window_Creation";
 #import "File";
@@ -70,7 +68,7 @@ SAVE_VERSION : u32 : 1;
 
 game_set_scene :: (scene: SceneType) {
     if scene != .SPLASH && current_scene != .SPLASH {
-        audio_play_sound(sound_scene_swish, true);
+        audio_play_sound(*sound_scene_swish, true);
     }
 
     if current_scene == {
@@ -116,7 +114,7 @@ game_save :: () {
 
     fp, success := file_open(save_game_file, true, false, false);
     if success {
-        success = file_write(*fp, xx *data, xx size_of(SavedGame));
+        success = file_write(*fp, xx *data, size_of(SavedGame));
         file_close(*fp);
     }
 }
@@ -128,12 +126,12 @@ game_load :: () {
     if success {
         // Read out version first
         version : u32 = 0;
-        success = file_read(*fp, xx *version, xx size_of(type_of(version)));
+        success = file_read(fp, xx *version, xx size_of(type_of(version)));
         if (success) {
             file_seek(fp, 0, .START);
 
             if version == SAVE_VERSION {
-                success, bytes_read := file_read(*fp, xx *data, size_of(SavedGame));
+                success, bytes_read := file_read(fp, xx *data, size_of(SavedGame));
 
                 if (success) {
                     options_load(*data);
@@ -184,7 +182,7 @@ main :: () {
     init();
     game_set_scene(.SPLASH);
     
-    time_prev = get_time();
+    time_prev = seconds_since_init();
 
     audio_update();
 
@@ -222,7 +220,7 @@ main :: () {
 
         input_handle_gamepad();
 
-        time_current := get_time();
+        time_current := seconds_since_init();
         time_delta = xx (time_current - time_prev);
         time_prev = time_current; 
 
@@ -363,7 +361,7 @@ update :: () {
             next_scene = .NONE;
 
             if current_scene != .SPLASH {
-                audio_play_sound(sound_scene_swish, true);
+                audio_play_sound(*sound_scene_swish, true);
             }
 
             if current_scene == {
@@ -389,8 +387,6 @@ init :: () {
     audio_init();
     gamepad_init();
 
-    init(sound_player, xx window, true, true);
-    
     assets_init();
     map_init();
 
